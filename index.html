@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI智能搜索助手</title>
+    <style>
+        /* 全局样式重置 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            padding: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* 头部样式 */
+        .header {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .header h1 {
+            color: #2d3748;
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #718096;
+            font-size: 1rem;
+        }
+
+        /* 搜索框容器 */
+        .search-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+        }
+
+        #search-input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #search-input:focus {
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+        }
+
+        .search-btn {
+            width: 100%;
+            padding: 15px;
+            background-color: #4299e1;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            margin-top: 15px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .search-btn:hover {
+            background-color: #3182ce;
+        }
+
+        .search-btn:disabled {
+            background-color: #9f7aea;
+            cursor: not-allowed;
+        }
+
+        /* 加载动画 */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px 0;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #4299e1;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 结果展示区 */
+        .result-container {
+            display: none;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+        }
+
+        .answer-title {
+            color: #2d3748;
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .answer-content {
+            color: #4a5568;
+            font-size: 1.1rem;
+            line-height: 1.8;
+            margin-bottom: 30px;
+        }
+
+        /* 来源卡片 */
+        .sources-title {
+            color: #2d3748;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .source-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            transition: box-shadow 0.3s;
+        }
+
+        .source-card:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .source-title {
+            color: #4299e1;
+            font-size: 1rem;
+            margin-bottom: 8px;
+        }
+
+        .source-title a {
+            text-decoration: none;
+            color: #4299e1;
+        }
+
+        .source-title a:hover {
+            text-decoration: underline;
+        }
+
+        .source-content {
+            color: #718096;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* 错误提示 */
+        .error-container {
+            display: none;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        /* 响应式适配 */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            .search-container, .result-container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 头部 -->
+    <div class="header">
+        <h1>AI智能搜索助手</h1>
+        <p>基于Tavily | 精准回答 · 来源可溯</p>
+    </div>
+
+    <!-- 搜索框 -->
+    <div class="search-container">
+        <input type="text" id="search-input" placeholder="请输入你想搜索的问题..." autocomplete="off">
+        <button class="search-btn" id="search-btn">开始搜索</button>
+    </div>
+
+    <!-- 加载动画 -->
+    <div class="loading" id="loading">
+        <div class="loading-spinner"></div>
+        <p>AI正在检索并整理信息，请稍候...</p>
+    </div>
+
+    <!-- 错误提示 -->
+    <div class="error-container" id="error-container">
+        <p id="error-message">请求失败，请稍后重试</p>
+    </div>
+
+    <!-- 结果展示 -->
+    <div class="result-container" id="result-container">
+        <div class="answer-title">AI总结回答</div>
+        <div class="answer-content" id="answer-content"></div>
+        
+        <div class="sources-title">参考来源</div>
+        <div id="sources-list"></div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const searchInput = document.getElementById('search-input');
+        const searchBtn = document.getElementById('search-btn');
+        const loading = document.getElementById('loading');
+        const errorContainer = document.getElementById('error-container');
+        const errorMessage = document.getElementById('error-message');
+        const resultContainer = document.getElementById('result-container');
+        const answerContent = document.getElementById('answer-content');
+        const sourcesList = document.getElementById('sources-list');
+
+        // 后端接口地址（后续替换成你的后端地址）
+        // const API_URL = 'http://localhost:5001/ai-search';
+
+        // 搜索按钮点击事件
+        searchBtn.addEventListener('click', async () => {
+            const query = searchInput.value.trim();
+            if (!query) {
+                alert('请输入搜索问题');
+                return;
+            }
+
+            // 重置状态
+            errorContainer.style.display = 'none';
+            resultContainer.style.display = 'none';
+            
+            // 显示加载状态
+            loading.style.display = 'block';
+            searchBtn.disabled = true;
+
+            try {
+                // 调用后端API
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ query: query })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP错误，状态码：${response.status}`);
+                }
+
+                const data = await response.json();
+
+                // 渲染结果
+                renderResult(data);
+
+            } catch (error) {
+                // 显示错误信息
+                errorMessage.textContent = `搜索失败：${error.message}`;
+                errorContainer.style.display = 'block';
+                console.error('搜索出错：', error);
+            } finally {
+                // 隐藏加载状态
+                loading.style.display = 'none';
+                searchBtn.disabled = false;
+            }
+        });
+
+        // 回车键触发搜索
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchBtn.click();
+            }
+        });
+
+        // 渲染搜索结果
+        function renderResult(data) {
+            // 填充回答内容
+            answerContent.textContent = data.answer || '暂无回答';
+            
+            // 清空来源列表
+            sourcesList.innerHTML = '';
+            
+            // 渲染来源卡片
+            if (data.sources && data.sources.length > 0) {
+                data.sources.forEach(source => {
+                    const sourceCard = document.createElement('div');
+                    sourceCard.className = 'source-card';
+                    
+                    const sourceTitle = document.createElement('div');
+                    sourceTitle.className = 'source-title';
+                    sourceTitle.innerHTML = `<a href="${source.url}" target="_blank">${source.title || '未知来源'}</a>`;
+                    
+                    const sourceContent = document.createElement('div');
+                    sourceContent.className = 'source-content';
+                    sourceContent.textContent = source.content || '暂无内容';
+                    
+                    sourceCard.appendChild(sourceTitle);
+                    sourceCard.appendChild(sourceContent);
+                    sourcesList.appendChild(sourceCard);
+                });
+            } else {
+                sourcesList.innerHTML = '<p style="color:#718096;">暂无参考来源</p>';
+            }
+            
+            // 显示结果容器
+            resultContainer.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
